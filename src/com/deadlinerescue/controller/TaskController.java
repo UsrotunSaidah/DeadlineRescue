@@ -15,6 +15,13 @@ public class TaskController {
         return task;
     }
 
+    /** Registers a fully configured task (subtasks, notes, etc.) and assigns its id. */
+    public Task addTask(Task task) {
+        task.setId(nextId++);
+        tasks.add(task);
+        return task;
+    }
+
     public boolean updateTask(Task task) {
         Optional<Task> existing = findTaskById(task.getId());
         if (existing.isEmpty()) {
