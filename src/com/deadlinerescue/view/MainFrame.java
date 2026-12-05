@@ -1,6 +1,7 @@
 package com.deadlinerescue.view;
 
 import com.deadlinerescue.controller.AppController;
+import com.deadlinerescue.model.Task;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
@@ -21,10 +22,14 @@ public class MainFrame extends JFrame {
     private static final String TASKS = "tasks";
     private static final String STATISTICS = "statistics";
     private static final String SETTINGS = "settings";
+    private static final String TASK_DETAIL = "taskdetail";
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel pages = new JPanel(cardLayout);
     private final SidebarPanel sidebar;
+    private final TaskDetailPanel taskDetailPanel;
+    private String currentPage = FOCUS;
+    private String pageBeforeDetail = TASKS;
 
     public MainFrame(AppController appController) {
         super("Deadline Rescue V1.0");
@@ -37,10 +42,12 @@ public class MainFrame extends JFrame {
 
         pages.setBackground(Theme.BG_APP);
         pages.add(new DashboardPanel(appController), DASHBOARD);
-        pages.add(createPlaceholder("PRIORITY CENTER", "Priority Center sedang dikembangkan."), PRIORITY);
+        taskDetailPanel = new TaskDetailPanel(appController, this::showPage, this::backFromTaskDetail);
+        pages.add(new PriorityPanel(appController, this::showPage, this::openTaskDetail), PRIORITY);
+        pages.add(taskDetailPanel, TASK_DETAIL);
         pages.add(new FocusPanel(appController, this::showPage), FOCUS);
         pages.add(new NotificationPanel(appController), NOTIFICATIONS);
-        pages.add(createPlaceholder("TASKS", "Kelola daftar tugasmu di sini."), TASKS);
+        pages.add(new TaskListPanel(appController, this::showPage, this::openTaskDetail), TASKS);
         pages.add(createPlaceholder("STATISTICS", "Ringkasan produktivitas akan tampil di sini."), STATISTICS);
         pages.add(createPlaceholder("SETTINGS", "Atur preferensi aplikasi."), SETTINGS);
 
@@ -51,8 +58,24 @@ public class MainFrame extends JFrame {
     }
 
     private void showPage(String page) {
+        currentPage = page;
         cardLayout.show(pages, page);
-        sidebar.setActivePage(NOTIFICATIONS.equals(page) ? FOCUS : page);
+        String activeMenu = NOTIFICATIONS.equals(page) ? FOCUS : TASK_DETAIL.equals(page) ? TASKS : page;
+        sidebar.setActivePage(activeMenu);
+    }
+
+    /** Opens the Task Detail page for the given task (used by Priority Center and the task list). */
+    public void openTaskDetail(Task task) {
+        if (!TASK_DETAIL.equals(currentPage)) {
+            pageBeforeDetail = currentPage;
+        }
+        taskDetailPanel.showTask(task);
+        showPage(TASK_DETAIL);
+    }
+
+    /** Back button on Task Detail: returns to the page that opened it (Tasks, Priority Center, ...). */
+    private void backFromTaskDetail() {
+        showPage(pageBeforeDetail);
     }
 
     private JPanel createPlaceholder(String title, String subtitle) {
